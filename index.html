@@ -19,7 +19,8 @@
       <section class="card" aria-labelledby="h-data">
         <h2 id="h-data">Data source</h2>
 
-        <form id="url-form" novalidate>
+        <!-- URL form and file upload are hidden; data is loaded automatically from data.txt -->
+        <form id="url-form" novalidate hidden>
           <label class="field-label" for="sheet-url">Google Sheets URL</label>
           <div class="row">
             <input type="url" id="sheet-url" placeholder="https://docs.google.com/spreadsheets/d/…"
@@ -28,10 +29,10 @@
           </div>
         </form>
 
-        <p class="or" aria-hidden="true">or</p>
+        <p class="or" aria-hidden="true" hidden>or</p>
 
-        <label class="field-label" for="file-xlsx">Excel file (.xlsx)</label>
-        <input type="file" id="file-xlsx" class="file-input"
+        <label class="field-label" for="file-xlsx" hidden>Excel file (.xlsx)</label>
+        <input type="file" id="file-xlsx" class="file-input" hidden
                accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
 
         <p id="status" class="status" role="status" aria-live="polite" data-state="idle"></p>

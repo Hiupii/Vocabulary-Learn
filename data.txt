@@ -1,0 +1,6 @@
+# Hardcoded data source for Vocab Quiz
+# Chỉ cần đặt URL Google Sheets vào dòng bên dưới (xóa dấu # ở đầu dòng).
+# Nếu dùng file .xlsx, hãy ghi đường dẫn tương đối đến file, ví dụ: data/vocab.xlsx
+# Chỉ đọc dòng đầu tiên không phải comment (không bắt đầu bằng #).
+
+https://docs.google.com/spreadsheets/d/1HLprfXybQIXSy18JjPqSqfG2h45wd95UPTY_Gt2Hwh8/edit?usp=sharing

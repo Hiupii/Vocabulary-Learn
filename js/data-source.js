@@ -321,5 +321,83 @@
     return assembleDataset('gsheet', 'Google Sheets', perSheet);
   }
 
-  App.DataSource = { loadFromFile, loadFromGoogleSheets, parseCsv, parseSpreadsheetId, DataSourceError };
+  /* ------------------------------------------------------------------ *
+   * data.txt – hardcoded source file
+   * Reads the first non-comment, non-empty line from data.txt located
+   * next to index.html. The line is treated as either:
+   *   • A Google Sheets URL (starts with http/https and contains docs.google.com)
+   *   • A relative path to an .xlsx file
+   * ------------------------------------------------------------------ */
+  async function loadFromDataFile() {
+    let text;
+    try {
+      const response = await fetch('data.txt', { cache: 'no-store' });
+      if (!response.ok) throw new DataSourceError('DATA_FILE', 'Could not read data.txt (' + response.status + ').');
+      text = await response.text();
+    } catch (err) {
+      if (err instanceof DataSourceError) throw err;
+      throw new DataSourceError('DATA_FILE', 'Could not fetch data.txt. Make sure it exists next to index.html.');
+    }
+
+    // Parse: skip blank lines and lines starting with #
+    const line = text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l.length > 0 && !l.startsWith('#'));
+
+    if (!line) {
+      throw new DataSourceError(
+        'DATA_FILE',
+        'data.txt contains no usable entry. Add a Google Sheets URL or an .xlsx path (not starting with #).'
+      );
+    }
+
+    // Determine source type
+    if (/^https?:\/\//i.test(line)) {
+      return loadFromGoogleSheets(line);
+    }
+
+    // Treat as a relative URL to an .xlsx file
+    let fileResponse;
+    try {
+      fileResponse = await fetch(line, { cache: 'no-store' });
+      if (!fileResponse.ok) throw new Error('HTTP ' + fileResponse.status);
+    } catch (err) {
+      throw new DataSourceError('DATA_FILE', 'Could not load the .xlsx file "' + line + '" listed in data.txt: ' + err.message);
+    }
+
+    const buffer = await fileResponse.arrayBuffer();
+    const head = new Uint8Array(buffer.slice(0, 2));
+    if (head[0] !== 0x50 || head[1] !== 0x4b) {
+      throw new DataSourceError('BAD_FORMAT', '"' + line + '" is not a valid .xlsx workbook.');
+    }
+
+    const XLSX = await ensureXlsxLibrary();
+    let workbook;
+    try {
+      workbook = XLSX.read(buffer, { type: 'array' });
+    } catch (err) {
+      throw new DataSourceError('BAD_FORMAT', 'The .xlsx file "' + line + '" could not be read. It may be corrupted.');
+    }
+
+    const nameMap = new Map();
+    workbook.SheetNames.forEach((name) => {
+      const key = normalizeName(name);
+      if (!nameMap.has(key)) nameMap.set(key, name);
+    });
+
+    const perSheet = {};
+    Cfg.VOCAB_SHEETS.forEach((def) => {
+      const actualName = nameMap.get(normalizeName(def.sheetName));
+      if (actualName === undefined) {
+        perSheet[def.key] = { rows: null, error: 'Sheet "' + def.sheetName + '" was not found in the workbook.' };
+      } else {
+        perSheet[def.key] = { rows: worksheetToRows(XLSX, workbook.Sheets[actualName]), error: null };
+      }
+    });
+
+    return assembleDataset('xlsx', line, perSheet);
+  }
+
+  App.DataSource = { loadFromFile, loadFromGoogleSheets, loadFromDataFile, parseCsv, parseSpreadsheetId, DataSourceError };
 })(window.VocabApp);

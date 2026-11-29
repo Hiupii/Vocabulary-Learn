@@ -157,15 +157,12 @@
       }
     });
 
-    UI.setStatus('idle', 'Not connected. Enter a Google Sheets URL or choose an .xlsx file.');
+    UI.setStatus('idle', 'Loading data from data.txt…');
     refreshMain();
 
-    // Reuse the saved Google Sheets URL so it does not have to be typed again.
-    const saved = Store.getSheetUrl();
-    if (saved) {
-      UI.setUrlInput(saved);
-      loadData(() => DS.loadFromGoogleSheets(saved), { rememberUrl: saved });
-    }
+    // Always load from data.txt (hardcoded source).
+    // The URL/path inside data.txt is the single source of truth.
+    loadData(() => DS.loadFromDataFile());
   }
 
   document.addEventListener('DOMContentLoaded', init);
